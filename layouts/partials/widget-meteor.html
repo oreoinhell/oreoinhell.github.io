@@ -56,11 +56,12 @@ document.addEventListener("DOMContentLoaded", function() {
     let foundNext = false;
 
     items.forEach(item => {
-        const dateStr = item.getAttribute('data-date').split(' - ')[0]; 
+        const dateRange = item.getAttribute('data-date').split(' - ');
+        const dateStr = dateRange[dateRange.length - 1];
         const [m, d] = dateStr.split('.').map(Number);
         
         if (!foundNext) {
-            // 寻找今年还没过的流星雨
+            // 包含结束当天，保留正在日期范围内的流星雨。
             if (m > currentMonth || (m === currentMonth && d >= currentDay)) {
                 item.classList.add('next-event');
                 item.querySelector('.meteor-status').innerHTML = '<span class="dot-next"></span>';
