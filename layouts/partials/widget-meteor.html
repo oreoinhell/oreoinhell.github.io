@@ -1,13 +1,12 @@
-<div id="meteor-trigger" class="meteor-fab" title="打开流星雨观测站">
-    <span class="fab-icon">🔭</span>
-</div>
+<button type="button" id="meteor-trigger" class="meteor-fab" title="流星雨观测站"
+        aria-label="流星雨观测站" aria-controls="meteor-panel" aria-expanded="false">🔭</button>
 
 <div id="meteor-panel" class="meteor-popup">
     <div class="meteor-header">
         <h4>🌠 <span id="meteor-year"></span> 观测表</h4>
-        <span class="close-meteor">×</span>
+        <button type="button" class="close-meteor" aria-label="关闭观测表">×</button>
     </div>
-    
+
     <div class="meteor-list-scroll">
         {{ range .Site.Data.meteors }}
         <div class="meteor-item-small" data-date="{{ .date }}">
@@ -21,59 +20,3 @@
         {{ end }}
     </div>
 </div>
-
-<script>
-(() => {
-    const trigger = document.getElementById('meteor-trigger');
-    const panel = document.getElementById('meteor-panel');
-    const closeBtn = document.querySelector('.close-meteor');
-    const yearSpan = document.getElementById('meteor-year');
-    
-    // --- 面板开关逻辑 ---
-    trigger.addEventListener('click', function(e) {
-        e.stopPropagation();
-        panel.classList.toggle('show');
-        trigger.classList.toggle('active');
-    });
-    closeBtn.addEventListener('click', function() {
-        panel.classList.remove('show');
-        trigger.classList.remove('active');
-    });
-    document.addEventListener('click', function(e) {
-        if (!panel.contains(e.target) && !trigger.contains(e.target)) {
-            panel.classList.remove('show');
-            trigger.classList.remove('active');
-        }
-    });
-
-    // 观测表和背景共用本地日期，包括观测期的首尾两天。
-    const fireworks = new Set({{ .Site.Data.fireworks }});
-    const showers = Array.from(panel.querySelectorAll('[data-date]'), item => {
-        const [start, end = start] = item.dataset.date.split(' - ').map(s => s.replace('.', '-'));
-        return { item, start, end };
-    });
-    let midnight;
-    function updateCalendar() {
-        const now = new Date();
-        const year = now.getFullYear();
-        const day = [now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
-        const active = showers.find(({ start, end }) =>
-            start <= end ? start <= day && day <= end : day >= start || day <= end);
-        const next = active || showers.find(s => s.start > day);
-        yearSpan.textContent = next ? year : year + 1;
-        for (const shower of showers) {
-            shower.item.classList.toggle('next-event', shower === (next || showers[0]));
-        }
-        document.body.toggleAttribute('data-meteor-shower', Boolean(active));
-        document.body.toggleAttribute('data-fireworks', fireworks.has(day) || fireworks.has(year + '-' + day));
-
-        clearTimeout(midnight);
-        const tomorrow = new Date(year, now.getMonth(), now.getDate() + 1);
-        midnight = setTimeout(updateCalendar, tomorrow - now);
-    }
-    updateCalendar();
-    document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) updateCalendar();
-    });
-})();
-</script>

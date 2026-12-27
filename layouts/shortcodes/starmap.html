@@ -1,34 +1,22 @@
-<script src="/virtualsky/stuquery.js"></script>
+<div class="starmap" id="starmap-{{ .Ordinal }}"
+     data-lat="{{ .Get "lat" | default "23.1" }}"
+     data-lng="{{ .Get "lng" | default "113.2" }}"></div>
 
-<script src="/virtualsky/virtualsky.js" type="text/javascript"></script>
-
-<div id="starmap-{{ .Ordinal }}" style="width:100%;height:500px;background:#000;border-radius:12px;margin:20px 0;position:relative;box-shadow: 0 0 20px rgba(255,255,255,0.1); overflow: hidden;">
-    <div id="loc-status-{{ .Ordinal }}" style="position:absolute;bottom:10px;left:10px;color:rgba(255,255,255,0.5);font-size:12px;pointer-events:none;z-index:10;"></div>
-</div>
-
+{{/* 两个星图库由 baseof.html 按页加载，等它们就绪后再绘制。 */}}
 <script>
-    (function() {
-        S(document).ready(function() {
-            var planetarium = S.virtualsky({
-                id: 'starmap-{{ .Ordinal }}',
-                projection: 'stereo',
-                clock: new Date(),
-                
-                latitude: 23.1,  
-                longitude: 113.2,
-                
-                live: true,
-                dir: '/virtualsky/', 
-                lang: 'en',
-                showstarlabels: true,  // 显示星星名字
-                constellations: true,  // 显示星座连线
-				constellationlabels: true,
-                gridlines_az: false,   // 关掉复杂的网格，看着清爽
-				meridian: true,
-                transparency: false,
-				showplanets: true,      // 显示行星
-                showplanetlabels: true // 显示行星名字
-            });
-        });
-    })();
+document.addEventListener('DOMContentLoaded', () => {
+    const map = document.getElementById('starmap-{{ .Ordinal }}');
+    S.virtualsky({
+        id: map.id,
+        latitude: Number(map.dataset.lat),
+        longitude: Number(map.dataset.lng),
+        projection: 'stereo',
+        live: true,
+        lang: 'en',
+        showstarlabels: true,
+        constellations: true,
+        constellationlabels: true,
+        meridian: true
+    });
+});
 </script>

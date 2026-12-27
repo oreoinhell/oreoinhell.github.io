@@ -293,6 +293,13 @@ body.night .progress-box {
     color: #aaa;
 }
 
+.progress-label {
+    display: flex;
+    justify-content: space-between;
+}
+
+.progress-label span:last-child { opacity: 0.7; }
+
 .progress-bar {
     background-color: rgba(0,0,0,0.1); /* 槽的底色：半透明黑 */
     border-radius: 10px;
@@ -307,11 +314,19 @@ body.night .progress-bar {
 }
 
 .progress-fill {
+    background: linear-gradient(90deg, #4facfe, #00f2fe);
     height: 100%;
     border-radius: 10px;
     transition: width 0.6s ease;
     box-shadow: 0 0 8px rgba(0,0,0,0.1);
 }
+
+/* 对应 data/todo.yaml 的 color。未指定或未匹配时使用上面的蓝色。 */
+.progress-fill[data-color="green"]  { background: linear-gradient(90deg, #43e97b, #38f9d7); }
+.progress-fill[data-color="pink"]   { background: linear-gradient(90deg, #ff9a9e, #fecfef); }
+.progress-fill[data-color="purple"] { background: linear-gradient(90deg, #667eea, #764ba2); }
+.progress-fill[data-color="yellow"] { background: linear-gradient(90deg, #f6d365, #fda085); }
+.progress-fill[data-color="red"]    { background: linear-gradient(90deg, #ff416c, #ff4b2b); }
 
 .side-container {
     /* 1. 限制最大高度为屏幕高度 */
@@ -424,8 +439,22 @@ body.night .post-item-wrapper:hover .post-item {
    一、基础样式 (默认浅色模式 Light Mode)
 ----------------------------------------------------------------- */
 
+/* 今日星象页面的交互星图 */
+.starmap {
+    position: relative;
+    width: 100%;
+    height: 500px;
+    margin: 20px 0;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #000;
+    box-shadow: 0 0 20px rgba(255,255,255,0.1);
+}
+
 /* 1. 望远镜按钮 */
 .meteor-fab {
+    padding: 0;
+    border: 0;
     position: fixed;
     bottom: 30px;
     right: 30px;
@@ -502,6 +531,9 @@ body.night .post-item-wrapper:hover .post-item {
 }
 
 .close-meteor {
+    background: none;
+    border: 0;
+    padding: 0;
     cursor: pointer;
     font-size: 1.4rem;
     color: #999;

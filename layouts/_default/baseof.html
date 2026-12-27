@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="{{ $.Site.Language }}">
     {{- partial "head.html" . -}}
-    <body>
+    <body data-firework-dates="{{ delimit (.Site.Data.fireworks | default slice) "," }}">
     	<div id="app">
             {{- partial "mobile-header.html" . -}}
             <!-- mobile header -->
@@ -32,7 +32,12 @@
   {{ end }}
 
   {{ partial "widget-meteor.html" . }}
+  <script src="{{ "js/widgets.js" | relURL }}" defer></script>
   <script src="{{ "js/bg-manager.js" | relURL }}" defer></script>
+  {{ if .HasShortcode "starmap" }}
+  <script src="{{ "virtualsky/stuquery.min.js" | relURL }}" defer></script>
+  <script src="{{ "virtualsky/virtualsky.min.js" | relURL }}" defer></script>
+  {{ end }}
 
     </body>
 </html>

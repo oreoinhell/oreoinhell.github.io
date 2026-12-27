@@ -1,0 +1,19 @@
+{{/* 两种菜单共用 config.toml 的 menu.main，只切换 Diary 的样式类。 */}}
+{{ $current := strings.TrimSuffix "/" .page.Permalink }}
+{{ range .page.Site.Menus.main }}
+    {{ $url := .URL | absLangURL | strings.TrimSuffix "/" }}
+    {{ $inSection := and (ne .URL "/") (hasPrefix $current (printf "%s/" $url)) }}
+    {{ $active := or (eq $current $url) $inSection }}
+    {{ if .HasChildren }}
+    <details class="a-block {{ $.itemClass }}{{ if $active }} active{{ end }}"{{ if $active }} open{{ end }}>
+        <summary>{{ .Name }}</summary>
+        <ul class="nav-link-subitem">
+            {{ range .Children }}
+            <li><a href="{{ .URL }}">{{ .Name }}</a></li>
+            {{ end }}
+        </ul>
+    </details>
+    {{ else }}
+    <a class="a-block {{ $.itemClass }}{{ if $active }} active{{ end }}" href="{{ .URL }}">{{ .Name }}</a>
+    {{ end }}
+{{ end }}
