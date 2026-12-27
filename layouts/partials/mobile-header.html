@@ -29,13 +29,7 @@
                 </a>
                 {{ end }}
             {{ end }}
-          <div class="drawer-menu">
-             {{ range .Site.Menus.main }}
-                {{ end }}
-             <div style="margin-top: 15px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px;">
-                     {{ partial "widget-progress.html" . }}
-             </div>
-          </div>
+            {{ partial "widget-progress.html" . }}
         </div>
     </div>
 </div>

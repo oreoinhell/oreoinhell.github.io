@@ -240,16 +240,21 @@ body.night .stat-label {
     opacity: 0.85 !important;  /* 0.85 代表 85% 不透明度，你可以改成 0.1 - 1.0 之间的数字 */
 }
 
-/* 让正文图片平时微透明 */
-.post-content img {
-    opacity: 0.75;            /* 平时 75% 透明度 */
-    transition: opacity 0.3s; /* 变化过程要丝滑 */
+/* 触屏上直接显示清晰图片。 */
+body .post-body img {
+    opacity: 1;
 }
 
-/* 鼠标悬停时变清晰 */
-.post-content img:hover {
-    opacity: 1;               /* 鼠标放上去变回 100% */
-    box-shadow: 0 0 15px rgba(255,255,255,0.3); /* 顺便加个发光效果 */
+@media (hover: hover) and (pointer: fine) {
+    body .post-body img {
+        opacity: 0.75;
+        transition: opacity 0.3s;
+    }
+
+    .post-body img:hover {
+        opacity: 1;
+        box-shadow: 0 0 15px rgba(255,255,255,0.3);
+    }
 }
 
 /* =================================================================
@@ -337,6 +342,21 @@ body.night .progress-bar {
    6. 【修复】手机抽屉菜单在深色模式下的字体颜色
    ================================================================= */
 
+/* 菜单较长时从顶部开始滚动，避免居中布局把首项挤出屏幕。 */
+#drawer {
+    height: 100dvh;
+}
+
+#drawer .drawer-content {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+#drawer .drawer-menu {
+    margin-block: auto;
+    min-width: 0;
+}
+
 /* 1. 修复标题 "🚧 施工现场" */
 body.night .drawer-menu .sidebar-progress-title {
     color: #e0e0e0 !important; /* 亮白色 */
@@ -376,7 +396,7 @@ body.night .post-item-wrapper:hover .post-item {
     box-shadow: 0 8px 20px rgba(60,60,60,0.3) !important;
     
     /* (可选) 如果你希望悬停时卡片稍微变亮一点，取消下面这行的注释 */
-    background-color: rgba(50, 50, 50, 0.75) !important; */
+    background-color: rgba(50, 50, 50, 0.75) !important;
 
 }
 
@@ -388,7 +408,7 @@ body.night .post-item-wrapper:hover .post-item {
     box-shadow: 0 8px 20px rgba(80,80,80,0.3) !important;
     
     /* (可选) 如果你希望悬停时卡片稍微变亮一点，取消下面这行的注释 */
-    background-color: rgba(230, 230, 230, 0.75) !important; */
+    background-color: rgba(230, 230, 230, 0.75) !important;
 
 }
 /* 3. 确保里面的卡片平滑过渡，不僵硬 */

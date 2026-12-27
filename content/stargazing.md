@@ -1,9 +1,8 @@
 ---
 title: "今日星象"
-type: "page"
 comment: false
-toc: false
-type: "about" 
+disableToC: true
+type: "about"
 _build:
   list: never
   render: always
