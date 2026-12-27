@@ -1,0 +1,15 @@
+{{/* 归档页传入某一年的文章，分类和标签页传入当前页的文章。 */}}
+<div class="post-list-container post-list-container-shadow archive-list">
+    {{ range . }}
+    <a href="{{ .RelPermalink }}" class="a-block">
+        <div class="post-item-wrapper">
+            <div class="post-item post-item-no-gaps">
+                <div class="post-item-info-wrapper">
+                    <div class="post-item-title">{{ .Title }}</div>
+                    {{ partial "post-item-meta.html" . }}
+                </div>
+            </div>
+        </div>
+    </a>
+    {{ end }}
+</div>

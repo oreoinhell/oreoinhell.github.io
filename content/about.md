@@ -2,8 +2,8 @@
 title: "关于我"
 draft: false
 comment: false
-toc: false
-type: "about" 
+disableToC: true
+type: "about"
 _build:
   list: never
   render: always

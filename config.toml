@@ -1,95 +1,100 @@
+# 站点信息
 baseURL = "https://oreoinhell.github.io"
-DefaultContentLanguage = "zh" # Theme's display language, supports: en, fr, zh, zh-hant
-languageCode = "zh-CN"
 title = "奥利奥的深坑"
 copyright = "是的，这里都是oreoinhell写的，写起来还挺麻烦的。"
-theme = "diary"
+defaultContentLanguage = "zh"
+languageCode = "zh-CN"
 hasCJKLanguage = true
 enableRobotsTXT = true
 ignoreFiles = ['(?i)\.bak$', '(?i)posts[/\\][^/\\]+\.txt$']
 
-# Generate sitemap in the public folder
+# 外观和功能。路径相对于 static/，后面的样式会覆盖前面的样式。
+[params]
+  subtitle = "Themed by Diary."
+  description = "一个比较玄妙的地方。"
+  favicon = "favicon.ico"
+  customCSS = ["css/custom.css"]
+  enableReadingTime = true
+  enableOpenGraph = true
+  enableTwitterCards = true
+  enableGiscus = true
+
+  # 搜索验证与统计
+  googleSiteVerification = "gvp_PsuHhTs3TZAZb9hlDcsLV-Kh79RGqcYqm5mt0Cs"
+  clarity = "uys15bb3eo"
+
+[services.googleAnalytics]
+  id = "G-LR8NJ73YSL"
+
+# 导航按 weight 从小到大排列，手机和电脑共用。
+[[menu.main]]
+  name = "Archive"
+  url = "/posts"
+  weight = 1
+
+[[menu.main]]
+  name = "Categories"
+  url = "/categories"
+  weight = 2
+
+[[menu.main]]
+  name = "Tags"
+  url = "/tags"
+  weight = 3
+
+[[menu.main]]
+  name = "AO3"
+  url = "https://archiveofourown.org/users/oreo_one"
+  weight = 4
+
+[[menu.main]]
+  name = "Starmap"
+  url = "/stargazing"
+  weight = 5
+
+[[menu.main]]
+  name = "RSS Feed"
+  url = "/index.xml"
+  weight = 6
+
+[[menu.main]]
+  name = "About Me"
+  url = "/about"
+  weight = 7
+
+# 评论设置，单篇关闭可在文章开头写 comment: false。
+[params.giscus]
+  data_repo = "oreoinhell/comments"
+  data_repo_id = "R_kgDOPFv73Q"
+  data_category = "General"
+  data_category_id = "DIC_kwDOPFv73c4CsYiV"
+  data_mapping = "pathname"
+  data_strict = "0"
+  data_reactions_enabled = "1"
+  data_emit_metadata = "0"
+  data_input_position = "bottom"
+  data_theme = "preferred_color_scheme"
+  data_lang = "en"
+  crossorigin = "anonymous"
+
 [sitemap]
   changefreq = "always"
   filename = "sitemap.xml"
   priority = 0.5
 
-# Google Analytics
-[services]
-  [services.googleAnalytics]
-    id = "G-LR8NJ73YSL"  # Your Google Analytics ID
+[markup.highlight]
+  style = "perldoc"
+  tabWidth = 4
+  lineNos = false
 
-[markup]
-  [markup.highlight]
-    codeFences = true
-    guessSyntax = false
-    hl_Lines = ""
-    lineNoStart = 1
-    lineNos = false
-    lineNumbersInTable = true
-    noClasses = true
-    style = "perldoc"
-    tabWidth = 4
-
-
-[params]
-subtitle = "Themed by Diary."
-enableGitalk = false
-enableGiscus = true
-favicon = "favicon.ico"
-enableReadingTime = true
-customCSS = ["css/custom.css"]
-
-# Microsoft Clarity (https://clarity.microsoft.com/) is a free user behavior recording and analytics tool
-clarity = "uys15bb3eo"
-
-# Twitter Card and Open Graph settings
-enableOpenGraph = true
-enableTwitterCards = true
-title = "奥利奥的深坑" 
-description = "一个比较玄妙的地方。"
-
-
-# Please visit https://giscus.app/ to generate settings.
-[params.giscus]
-    data_repo="oreoinhell/comments"
-    data_repo_id="R_kgDOPFv73Q"
-    data_category="General"
-    data_category_id="DIC_kwDOPFv73c4CsYiV"
-    data_mapping="pathname"
-    data_strict="0"
-    data_reactions_enabled="1"
-    data_emit_metadata="0"
-    data_input_position="bottom"
-    data_theme="preferred_color_scheme"
-    data_lang="en"
-    crossorigin="anonymous"
-
-[[menu.main]]
-url = "/categories"
-name = "Categories"
-weight = 2
-[[menu.main]]
-url = "/tags"
-name = "Tags"
-weight = 3
-[[menu.main]]
-url = "/posts"
-name = "Archive"
-weight = 1
-[[menu.main]]
-url = "https://archiveofourown.org/users/oreo_one"
-name = "AO3"
-weight = 4
-[[menu.main]]
-url = "/stargazing"
-name = "Starmap"
-weight = 5
-[[menu.main]]
-url = "/index.xml"
-name = "RSS Feed"
-weight = 6
-[[menu.main]]
-url = "/about"
-name = "About Me"
-weight = 7
+# 从本地 themes/diary 加载主题，只排除主题自带的示例照片。
+# 自己放在 static/images/ 里的图片不受影响。
+[[module.imports]]
+  path = "diary"
+  mounts = [
+    { source = "archetypes", target = "archetypes" },
+    { source = "assets", target = "assets" },
+    { source = "i18n", target = "i18n" },
+    { source = "layouts", target = "layouts" },
+    { source = "static", target = "static", excludeFiles = ["images/*.jpg"] },
+  ]

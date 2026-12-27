@@ -1,43 +1,32 @@
 <!DOCTYPE html>
-<html lang="{{ $.Site.Language }}">
-    {{- partial "head.html" . -}}
+<html lang="{{ .Site.Language }}">
+    {{ partial "head.html" . }}
     <body data-firework-dates="{{ delimit (.Site.Data.fireworks | default slice) "," }}">
-    	<div id="app">
-            {{- partial "mobile-header.html" . -}}
-            <!-- mobile header -->
+        <div id="app">
+            {{ partial "mobile-header.html" . }}
             <div id="content">
                 <div id="streamContainer" class="stream-container">
-                    {{- block "main" . }}{{- end }}
-                    </div>
+                    {{ block "main" . }}{{ end }}
+                </div>
             </div>
+            {{ partial "sidebar.html" . }}
+            {{ partial "extrabar.html" . }}
+            {{ partial "mobile-footer.html" . }}
+        </div>
 
-            {{- partial "sidebar.html" . -}}
-            {{- partial "extrabar.html" . -}}
+        {{ partial "journal.html" . }}
+        <script src="{{ "js/journal.js" | relURL }}"></script>
+        {{ range .Site.Params.customJS }}
+        <script src="{{ . | relURL }}"></script>
+        {{ end }}
 
-            {{- partial "mobile-footer.html" . -}}
-            <!-- mobile footer -->
-            </div>
-    {{ partial "journal.html" .}}
-    <!-- For compatibility. View https://github.com/AmazingRise/hugo-theme-diary/pull/135 for details.-->
-    {{- $hugoVersion := split (replaceRE ".*([0-9]+)\\.([0-9]+)\\.([0-9]+).*" "$1 $2 $3" hugo.Version) " " -}}
-    {{- if and (eq (int (index $hugoVersion 0)) 0) (ge (int (index $hugoVersion 1)) 101) -}}
-        {{- /* no leading slash */ -}}
-        <script src="{{"js/journal.js" | relURL}}"></script>
-    {{- else -}}
-        {{- /* with leading slash */ -}}
-        <script src="{{"/js/journal.js" | relURL}}"></script>
-    {{- end -}}
-  {{ range .Site.Params.customJS }}
-  <script src="{{ . | relURL }}"></script>
-  {{ end }}
-
-  {{ partial "widget-meteor.html" . }}
-  <script src="{{ "js/widgets.js" | relURL }}" defer></script>
-  <script src="{{ "js/bg-manager.js" | relURL }}" defer></script>
-  {{ if .HasShortcode "starmap" }}
-  <script src="{{ "virtualsky/stuquery.min.js" | relURL }}" defer></script>
-  <script src="{{ "virtualsky/virtualsky.min.js" | relURL }}" defer></script>
-  {{ end }}
-
+        {{/* 观测表先设置日期标记，背景再读取它们。 */}}
+        {{ partial "widget-meteor.html" . }}
+        <script src="{{ "js/widgets.js" | relURL }}" defer></script>
+        <script src="{{ "js/bg-manager.js" | relURL }}" defer></script>
+        {{ if .HasShortcode "starmap" }}
+        <script src="{{ "virtualsky/stuquery.min.js" | relURL }}" defer></script>
+        <script src="{{ "virtualsky/virtualsky.min.js" | relURL }}" defer></script>
+        {{ end }}
     </body>
 </html>

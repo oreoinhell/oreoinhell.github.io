@@ -1,4 +1,6 @@
 /public
+/.hugo_build.lock
+/resources/_gen/
 /.local-backups/
 .obsidian/
 /content/posts/MHA中的视线与伸出的手.md

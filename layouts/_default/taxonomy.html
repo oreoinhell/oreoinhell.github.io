@@ -1,25 +1,6 @@
 {{ define "main" }}
-
     <div class="liberated-year-title">
-        <a href="{{ .Parent.RelPermalink }}">{{.Parent.Title}}</a> / {{ .Title }} 
+        <a href="{{ .Parent.RelPermalink }}">{{ .Parent.Title }}</a> / {{ .Title }}
     </div>
-    <div class="post-list-container post-list-container-shadow" style="min-height: auto; margin-bottom: 40px; border-radius: 12px;">
-        {{ range .Paginator.Pages }}
-        <a href="{{ .RelPermalink }}" class="a-block">
-            <div class="post-item-wrapper">
-                <div class="post-item post-item-no-gaps">
-                    <div class="post-item-info-wrapper">
-                        <div class="post-item-title">
-                            {{.Title}}
-                        </div>
-                        {{ partial "post-item-meta.html" . }}
-                    </div>
-                </div>
-            </div>
-        </a>
-        {{ end }}
-    </div>
-
-    {{/* 翻页按钮由 baseof 中的 extrabar 和 mobile-footer 统一提供。 */}}
-
+    {{ partial "archive-list.html" .Paginator.Pages }}
 {{ end }}
