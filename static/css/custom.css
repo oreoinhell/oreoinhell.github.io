@@ -564,12 +564,17 @@ body.night .post-item-wrapper:hover .post-item {
 .meteor-item-small.next-event .meteor-date { color: #1976d2; } /* 日期变蓝 */
 
 .dot-next {
+    display: none;
     width: 8px;
     height: 8px;
     background: #2196f3;
     border-radius: 50%;
     box-shadow: 0 0 0 2px rgba(33, 150, 243, 0.3);
     margin-left: auto; 
+}
+
+.next-event .dot-next {
+    display: block;
 }
 
 

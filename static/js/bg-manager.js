@@ -1,402 +1,392 @@
-(function() {
-    // --- 1. 基础画布设置 & 变量集中声明 (搬家到这里！) ---
-    var canvas = document.createElement('canvas');
+(() => {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
     canvas.id = 'bg-canvas';
-    canvas.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;pointer-events:none;';
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none';
     document.body.appendChild(canvas);
 
-    const ctx = canvas.getContext('2d');
-    
-    // ✅ 所有变量都在这里先出生！
-    let cw, ch, isMobile;
-    let stars = [], ripples = [];              // 从第210行搬来的
-    let lastRippleX, lastRippleY;              // 从第217行搬来的
-    let fireworks = [], particles = [], drops = [], splashes = [], rainRipples = [], hue = 120; // 从第268行搬来的
-    let lastTime = 0, randomTick = 0, pointerTick = 0; // 从第269行搬来的
-    let pointer = { x: -1000, y: -1000 };
-    let lastMoveTime = 0;
+    const sky = '#0a0e14';
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const random = (min, max) => min + Math.random() * (max - min);
+    const tau = Math.PI * 2;
+    let width, height, mobile, mode, shower;
+    let frame, previous, nextFrame, time = 0;
+    let pointer = null;
+    const drops = [], splashes = [], rings = [];
+    const stars = [], waves = [], meteors = [];
+    const rockets = [], sparks = [], bursts = [];
+    let wind = 0, targetWind = 0, nextWind = 0;
+    let nextMeteor, nextRocket, nextPointerRocket;
 
-    // --- 之后才是函数逻辑 ---
-
-    function resizeCanvas() {
-        cw = window.innerWidth; 
-        ch = window.innerHeight;
-        canvas.width = cw; 
-        canvas.height = ch;
-        isMobile = cw < 768;
-        // 现在这里调用 initStars 就安全了，因为 stars 已经在上面定义过了
-        if (typeof getBackgroundState === 'function' && getBackgroundState() === 'RIPPLES') initStars();
-    }
-    
-    // 监听窗口大小
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas(); // 这里运行时，stars 已经存在了，不会报错！
-
-    // 交互状态更新
-    function updatePointer(x, y) {
-        pointer.x = x; 
-        pointer.y = y;
-        lastMoveTime = Date.now();
-        if (typeof getBackgroundState === 'function' && getBackgroundState() === 'RIPPLES') addRipple(x, y);
-    }
-    
-    window.addEventListener('mousemove', e => updatePointer(e.clientX, e.clientY));
-    window.addEventListener('touchmove', e => {
-        if(e.touches.length > 0) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
-    }, { passive: true });
-
-    // --- 2. 状态判定 ---
-    function getBackgroundState() {
-        const isNight = document.body.classList.contains('night');
-        const today = new Date();
-        const year = today.getFullYear();
-        const dateStr = (today.getMonth() + 1).toString().padStart(2, '0') + "-" + today.getDate().toString().padStart(2, '0');
-        var todayShort = dateStr;
-        var todayLong = year + '-' + dateStr;
-
-        var targetDates = window.fireworkDates || [];
-
-        const isHoliday = (targetDates.includes(todayShort) || targetDates.includes(todayLong));
-
-        if (!isNight) return 'RAIN';           
-        if (isHoliday) return 'FIREWORKS';     
-        return 'RIPPLES';                      
-    }
-
-    // --- 3. 核心特效类 ---
-    function random(min, max) { return Math.random() * (max - min) + min; }
-
-    class Firework {
-        constructor(sx, sy, tx, ty) {
-            this.x = sx; this.y = sy; this.sx = sx; this.sy = sy;
-            this.tx = tx; this.ty = ty;
-            this.distanceToTarget = Math.hypot(tx - sx, ty - sy);
-            this.coordinates = [[this.x, this.y], [this.x, this.y], [this.x, this.y]];
-            this.angle = Math.atan2(ty - sy, tx - sx);
-            this.speed = 2; 
-            this.acceleration = 1.05; 
-            this.brightness = random(50, 75);
+    function resize() {
+        const w = innerWidth, h = innerHeight;
+        // 限制超高清屏幕的缓冲区大小，所有位置和速度仍以 CSS 像素计算。
+        const scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(5000000 / (w * h)));
+        const px = Math.round(w * scale), py = Math.round(h * scale);
+        if (!w || !h || (w === width && h === height && canvas.width === px && canvas.height === py)) return;
+        for (const d of drops) {
+            d.x *= w / width;
+            d.y *= h / height;
+            d.end *= h / height;
         }
-        update(index, dt) {
-            this.coordinates.pop(); 
-            this.coordinates.unshift([this.x, this.y]);
-            this.speed *= Math.pow(this.acceleration, dt);
-            let vx = Math.cos(this.angle) * this.speed;
-            let vy = Math.sin(this.angle) * this.speed;
-            let distanceTraveled = Math.hypot(this.sx - this.x, this.sy - this.y);
-            
-            if (distanceTraveled >= this.distanceToTarget) {
-                createParticles(this.tx, this.ty);
-                fireworks.splice(index, 1);
-            } else { 
-                this.x += vx * dt; 
-                this.y += vy * dt; 
+        width = w;
+        height = h;
+        mobile = w < 768;
+        canvas.width = px;
+        canvas.height = py;
+        ctx.setTransform(px / w, 0, 0, py / h, 0, 0);
+        drops.length = Math.min(drops.length, mobile ? 20 : 80);
+        while (drops.length < (mobile ? 20 : 80)) drops.push(makeDrop(true));
+        resetEffects();
+    }
+
+    function resetEffects() {
+        pointer = null;
+        waves.length = meteors.length = rings.length = splashes.length = 0;
+        rockets.length = sparks.length = bursts.length = 0;
+        nextRocket = time + 0.65;
+        nextPointerRocket = time;
+        nextMeteor = time + (shower ? random(0.8, 2) : random(5, 12));
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 1;
+        ctx.clearRect(0, 0, width, height);
+        if (mode !== 'rain') {
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, width, height);
+        }
+        restart();
+    }
+
+    function syncMode() {
+        const night = document.body.classList.contains('night');
+        const next = !night ? 'rain' : document.body.hasAttribute('data-fireworks') ? 'fireworks' : 'stars';
+        const active = document.body.hasAttribute('data-meteor-shower');
+        if (next === mode && active === shower) return;
+        mode = next;
+        shower = active;
+        if (width) resetEffects();
+    }
+
+    // 以秒为时间单位。限制绘制频率，后台恢复时不补算整段暂停时间。
+    function restart() {
+        cancelAnimationFrame(frame);
+        previous = nextFrame = 0;
+        if (document.hidden) return;
+        if (motion.matches) {
+            if (mode === 'rain') drawRain(0);
+            else drawSky(0);
+            return;
+        }
+        frame = requestAnimationFrame(animate);
+    }
+
+    function animate(now) {
+        frame = requestAnimationFrame(animate);
+        if (now + 0.5 < nextFrame) return;
+        const dt = previous ? Math.min((now - previous) / 1000, 1 / 15) : 0;
+        previous = now;
+        const interval = 1000 / 60;
+        nextFrame = (nextFrame && now - nextFrame < interval ? nextFrame : now) + interval;
+        time += dt;
+        if (mode === 'rain') drawRain(dt);
+        else if (mode === 'stars') drawSky(dt);
+        else drawFireworks(dt);
+    }
+
+    function point(event) {
+        if (motion.matches || !event.isPrimary) return;
+        const x = event.clientX, y = event.clientY;
+        pointer = { x, y, at: time };
+        const tap = event.type === 'pointerdown';
+        if (mode === 'stars') {
+            const last = waves[waves.length - 1];
+            if (tap || !last || Math.hypot(x - last.x, y - last.y) > 50) {
+                if (waves.length >= (mobile ? 8 : 16)) waves.shift();
+                waves.push({ x, y, age: 0 });
             }
-        }
-        draw() {
-            ctx.beginPath(); 
-            ctx.strokeStyle = `hsl(${hue}, 100%, ${this.brightness}%)`;
-            ctx.moveTo(this.coordinates[this.coordinates.length - 1][0], this.coordinates[this.coordinates.length - 1][1]);
-            ctx.lineTo(this.x, this.y); 
-            ctx.stroke();
-        }
-    }
-
-    class Particle {
-        constructor(x, y) {
-            this.x = x; 
-            this.y = y;
-            this.coordinates = [[x,y], [x,y], [x,y], [x,y]];
-            this.angle = random(0, Math.PI * 2); 
-            this.speed = random(8, 20); 
-            this.friction = 0.97; 
-            this.gravity = 1; 
-            this.hue = random(hue - 50, hue + 50);
-            this.alpha = 1; 
-            this.decay = random(0.022, 0.052); 
-        }
-        update(index, dt) {
-            this.coordinates.pop(); 
-            this.coordinates.unshift([this.x, this.y]);
-            this.speed *= Math.pow(this.friction, dt);
-            this.x += Math.cos(this.angle) * this.speed * dt;
-            this.y += (Math.sin(this.angle) * this.speed + this.gravity) * dt;
-            this.alpha -= this.decay * dt;
-            if (this.alpha <= this.decay) particles.splice(index, 1);
-        }
-        draw() {
-            ctx.beginPath(); 
-            ctx.strokeStyle = `hsla(${this.hue}, 100%, 60%, ${this.alpha})`;
-            ctx.lineWidth = 2;
-            ctx.moveTo(this.coordinates[this.coordinates.length-1][0], this.coordinates[this.coordinates.length-1][1]);
-            ctx.lineTo(this.x, this.y); 
-            ctx.stroke();
-            ctx.lineWidth = 1;
+        } else if (tap && mode === 'rain') {
+            splash(x, y);
+            rings.push({ x, y, size: 55, age: 0 });
+        } else if (mode === 'fireworks' && time >= nextPointerRocket) {
+            launch(width / 2, x, y);
+            nextPointerRocket = time + 0.22;
         }
     }
 
-    class Splash {
-        constructor(x, y) {
-            this.x = x;
-            this.y = y;
-            this.vx = (Math.random() - 0.5) * 10;
-            this.vy = (Math.random() - 0.5) * 10;
-            this.gravity = 0.5;
-            this.life = 1.0; 
-            this.decay = random(0.03, 0.05); 
+    // 雨幕：雨头触地时产生水纹，雨尾到达地面后再重生。
+    function makeDrop(initial) {
+        const end = random(height * 0.43, height * 1.01);
+        return {
+            x: Math.random() * width, y: initial ? random(0, end) : -70,
+            end, size: random(25, 70), speed: random(360, 600), landed: false
+        };
+    }
+
+    function splash(x, y) {
+        for (let i = 0; i < 4; i++) {
+            splashes.push({ x, y, vx: random(-230, 230), vy: random(-260, -70), life: random(0.3, 0.55) });
         }
-        update(dt) {
-            this.x += this.vx * dt;
-            this.y += this.vy * dt;
-            this.vy += this.gravity * dt; 
-            this.life -= this.decay * dt;
+    }
+
+    function drawRain(dt) {
+        ctx.clearRect(0, 0, width, height);
+        if (time >= nextWind) {
+            targetWind = random(-45, 45);
+            nextWind = time + random(4, 9);
         }
-        draw() {
-            ctx.globalAlpha = this.life;
-            ctx.fillStyle = 'rgba(100, 160, 255, 0.8)';
+        wind += (targetWind - wind) * (1 - Math.exp(-dt * 0.65));
+        const interactive = pointer && time - pointer.at < 0.2;
+        ctx.beginPath();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(130,170,255,0.35)';
+        for (let i = 0; i < drops.length; i++) {
+            const d = drops[i];
+            d.x = (d.x + wind * dt + width) % width;
+            d.y += d.speed * dt;
+            const tip = Math.min(d.y + d.size, d.end);
+            const tipX = d.x + (tip - d.y) * wind / d.speed;
+            if (interactive && Math.abs(d.x - pointer.x) < 28 &&
+                pointer.y >= d.y - 12 && pointer.y <= tip + 12) {
+                splash(d.x, Math.min(tip, Math.max(d.y, pointer.y)));
+                drops[i] = makeDrop(false);
+                continue;
+            }
+            if (dt && tip >= d.end && !d.landed) {
+                rings.push({ x: tipX, y: tip, size: d.size, age: 0 });
+                d.landed = true;
+            }
+            if (d.y >= d.end) {
+                drops[i] = makeDrop(false);
+                continue;
+            }
+            ctx.moveTo(d.x, d.y);
+            ctx.lineTo(tipX, tip);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgb(100,160,255)';
+        for (let i = splashes.length - 1; i >= 0; i--) {
+            const s = splashes[i];
+            s.life -= dt;
+            if (s.life <= 0) {
+                splashes.splice(i, 1);
+                continue;
+            }
+            s.x += s.vx * dt;
+            s.y += s.vy * dt;
+            s.vy += 1600 * dt;
+            ctx.globalAlpha = s.life * 1.5;
             ctx.beginPath();
-            ctx.arc(this.x, this.y, 1.5, 0, Math.PI * 2);
+            ctx.arc(s.x, s.y, 1.5, 0, tau);
             ctx.fill();
-            ctx.globalAlpha = 1.0;
-        }
-    }
-    
-    // --- 新增：雨水落地涟漪类 ---
-    class RainRipple {
-        // 👇 构造函数新增 dropLen 参数
-        constructor(x, y, dropLen) {
-            this.x = x;
-            this.y = y;
-            this.r = 1;        // 初始半径
-            
-            // ✨ 物理关联魔法：
-            // 1. 速度：雨滴越长(max 80)，扩散越快；雨滴越短(min 25)，扩散越慢
-            //    (计算公式：长度 / 60 -> 大约在 0.4 到 1.3 之间)
-            this.speed = dropLen / 60; 
-
-            // 2. 初始透明度：大雨滴的涟漪更明显
-            this.a = dropLen / 80; 
-            if (this.a > 1) this.a = 1; // 封顶
-
-            // 3. 线条粗细：大雨滴涟漪稍微粗一点点
-            this.width = dropLen / 40; 
         }
 
-        update(dt) {
-            this.r += this.speed * dt; // 使用计算出来的动态速度
-            this.a *= 0.93;            // 衰减
-        }
-
-        draw() {
+        ctx.strokeStyle = 'rgb(160,196,255)';
+        for (let i = rings.length - 1; i >= 0; i--) {
+            const r = rings[i];
+            r.age += dt;
+            const opacity = r.size / 80 * Math.pow(0.93, r.age * 60);
+            if (opacity < 0.01) {
+                rings.splice(i, 1);
+                continue;
+            }
+            const radius = 1 + r.size * r.age;
+            ctx.globalAlpha = opacity;
+            ctx.lineWidth = r.size / 40;
             ctx.beginPath();
-            ctx.strokeStyle = `rgba(160, 196, 255, ${this.a})`;
-            
-            // 👇 使用动态计算的粗细
-            ctx.lineWidth = this.width;
-            
-            // 画椭圆
-            ctx.ellipse(this.x, this.y, this.r, this.r * 0.4, 0, 0, Math.PI * 2);
+            ctx.ellipse(r.x, r.y, radius, radius * 0.4, 0, 0, tau);
             ctx.stroke();
         }
+        ctx.globalAlpha = 1;
     }
 
-    class Drop {
-        constructor() { this.reset(true); }
-        
-        reset(isInit) {
-            this.x = Math.random() * cw; 
-            
-            // 1. 设定“地面”高度 (寿命)
-            this.endY = random(ch * 0.43, ch * 1.01); // 稍微提高一点下限，让画面更有层次
-
-            // 2. 设定初始位置
-            // isInit ? 随机分布在天上 : 从屏幕顶端上方一点点开始
-            this.y = isInit ? Math.random() * this.endY : -60;
-            
-            this.vy = random(6, 10); 
-            this.len = random(25, 70);
-            
-            // 3. 标记：这滴雨是不是已经溅起过涟漪了？(防止一滴雨触发多次涟漪)
-            this.hasRippled = false; 
-        }
-
-        update(dt) {
-            // 雨滴继续无脑往下掉 (y 是雨滴的尾巴/顶端)
-            this.y += this.vy * dt; 
-            
-            // 计算雨滴的“头” (最下面那一点)
-            let dropTip = this.y + this.len;
-
-            // --- 交互逻辑 (鼠标飞溅) ---
-            if (Date.now() - lastMoveTime < 200) {
-                let dx = this.x - pointer.x;
-                let dy = this.y - pointer.y;
-                // 如果鼠标碰到了雨滴的任何部分
-                if (Math.abs(dx) < 40 && Math.abs(dy) < 40) {
-                    createSplashes(this.x, this.y, Math.floor(random(3, 6)));
-                    this.reset(false);
-                    return; // 既然重置了，就不用执行下面的逻辑了
-                }
+    // 星星使用相对坐标，调整窗口时保留原来的星空分布。
+    function drawSky(dt) {
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, width, height);
+        ctx.lineWidth = 0.7;
+        ctx.strokeStyle = 'white';
+        for (let i = waves.length - 1; i >= 0; i--) {
+            const wave = waves[i];
+            wave.age += dt;
+            if (wave.age >= 2.1) {
+                waves.splice(i, 1);
+                continue;
             }
-
-            // --- 💧 涟漪触发逻辑 ---
-            // 如果“头”撞到了“地面”，并且还没触发过涟漪
-            if (dropTip >= this.endY && !this.hasRippled) {
-                rainRipples.push(new RainRipple(this.x, this.endY, this.len));
-                this.hasRippled = true; // 标记一下，下次别再触发了
-            }
-
-            // --- 💀 销毁逻辑 ---
-            // 只有当雨滴的“尾巴”(y) 也完全钻入地下后，才算彻底结束
-            if (this.y > this.endY) {
-                this.reset(false);
-            }
+            wave.radius = wave.age * 60;
+            wave.life = 1 - wave.age / 2.1;
+            ctx.globalAlpha = 0.1 * wave.life;
+            ctx.beginPath();
+            ctx.arc(wave.x, wave.y, wave.radius, 0, tau);
+            ctx.stroke();
         }
 
-        draw() {
-            ctx.beginPath(); 
-            ctx.strokeStyle = 'rgba(130, 170, 255, 0.35)'; 
-            ctx.lineWidth = 2;
-
-            // --- ✨ 核心魔法：视觉截断 ---
-            // 我们计算实际应该画到的终点：
-            // 正常情况下是 y + len，但不能超过 endY (地面)
-            let visualEndY = Math.min(this.y + this.len, this.endY);
-
-            // 只有当雨滴还有一部分在地面之上时才画
-            if (visualEndY > this.y) {
-                ctx.moveTo(this.x, this.y);      // 从尾巴(上)
-                ctx.lineTo(this.x, visualEndY);  // 画到视觉终点(下)
-                ctx.stroke();
-            }
-        }
-    }
-
-    // --- 6. 星空逻辑 (变量已经搬家，这里只留函数) ---
-    function initStars() {
-        stars = [];
-        for(let i=0; i<200; i++) {
-            stars.push({ x: Math.random()*cw, y: Math.random()*ch, size: Math.random()*2, alpha: Math.random(), baseAlpha: Math.random() });
-        }
-    }
-
-    function addRipple(x, y) {
-        if (!lastRippleX || Math.hypot(x - lastRippleX, y - lastRippleY) > 50) {
-            ripples.push({ x: x, y: y, r: 0, life: 1 });
-            lastRippleX = x; lastRippleY = y;
-        }
-    }
-
-    function drawRipples(dt) {
-        ctx.fillStyle = '#0a0e14'; 
-        ctx.fillRect(0, 0, cw, ch);
-        
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
-        ctx.lineWidth = 0.3;
-        for(let i=ripples.length-1; i>=0; i--) {
-            let r = ripples[i]; 
-            r.r += 1 * dt; 
-            r.life -= 0.008 * dt;
-            if(r.life <= 0) ripples.splice(i, 1);
-            else {
-                ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI*2); ctx.stroke();
-            }
-        }
-        stars.forEach(s => {
+        ctx.fillStyle = 'white';
+        for (const star of stars) {
+            const x = star.x * width, y = star.y * height;
             let ox = 0, oy = 0;
-            ripples.forEach(r => {
-                let d = Math.hypot(s.x - r.x, s.y - r.y);
-                if (Math.abs(d - r.r) < 50) {
-                    let str = (1 - Math.abs(d - r.r)/50) * r.life * 10;
-                    let ang = Math.atan2(s.y - r.y, s.x - r.x);
-                    ox += Math.cos(ang) * str; oy += Math.sin(ang) * str;
+            for (const wave of waves) {
+                const dx = x - wave.x, dy = y - wave.y;
+                const limit = wave.radius + 50;
+                if (Math.abs(dx) > limit || Math.abs(dy) > limit) continue;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                const gap = Math.abs(distance - wave.radius);
+                if (gap < 50 && distance > 0) {
+                    const force = (1 - gap / 50) * wave.life * 10 / distance;
+                    ox += dx * force;
+                    oy += dy * force;
                 }
+            }
+            ctx.globalAlpha = star.light + Math.sin(time * star.rate + star.phase) * 0.18;
+            ctx.beginPath();
+            ctx.arc(x + ox, y + oy, star.size, 0, tau);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        if (motion.matches) return;
+
+        // 流星雨期间，流星从相近的方向划过。
+        if (time >= nextMeteor) {
+            const angle = shower ? random(2.42, 2.65) :
+                Math.random() < 0.5 ? random(0.4, 0.85) : random(2.3, 2.75);
+            const distance = Math.min(width * 0.65, height * 0.6, random(270, 520));
+            const dx = distance * Math.cos(angle), dy = distance * Math.sin(angle);
+            meteors.push({
+                x: random(Math.max(0, -dx), width - Math.max(0, dx)),
+                y: random(0, (height - dy) * 0.7),
+                dx, dy, age: 0, duration: random(0.65, 1.1)
             });
-            ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
-            ctx.beginPath(); ctx.arc(s.x + ox, s.y + oy, s.size, 0, Math.PI*2); ctx.fill();
-            s.alpha = s.baseAlpha + Math.sin(Date.now()/500 + s.x)*0.2;
+            nextMeteor = time + (shower ? random(1.4, 3.6) : random(14, 32));
+        }
+        for (let i = meteors.length - 1; i >= 0; i--) {
+            const m = meteors[i];
+            m.age += dt;
+            const progress = m.age / m.duration;
+            if (progress >= 1) {
+                meteors.splice(i, 1);
+                continue;
+            }
+            const x = m.x + m.dx * progress, y = m.y + m.dy * progress;
+            const tx = x - m.dx * 0.32, ty = y - m.dy * 0.32;
+            const trail = ctx.createLinearGradient(tx, ty, x, y);
+            trail.addColorStop(0, 'rgba(126,185,255,0)');
+            trail.addColorStop(1, '#e1f3ff');
+            ctx.globalAlpha = Math.sin(Math.PI * progress);
+            ctx.strokeStyle = trail;
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(x, y, 1.6, 0, tau);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    // 烟花：先升空，再按花型释放火星。二次爆炸跟随动画时钟，不使用独立定时器。
+    function launch(start, x, y) {
+        const shape = ['bloom', 'ring', 'willow', 'double'][Math.floor(Math.random() * 4)];
+        rockets.push({ start, x, y, shape, hue: random(0, 360), age: 0, duration: random(0.62, 0.95) });
+    }
+
+    function burst({ x, y, hue, shape }) {
+        const count = mobile ? 28 : 54;
+        const willow = shape === 'willow';
+        const ring = shape === 'ring';
+        const rotation = random(0, tau);
+        if (shape === 'double') {
+            bursts.push({ x, y, hue: hue + 65, shape: 'inner', at: time + 0.24 });
+        }
+        const scale = Math.min(1, width / 820, height / 620);
+        for (let i = 0; i < count; i++) {
+            const angle = rotation + (ring ? tau * i / count : random(0, tau));
+            const speed = scale * (ring ? 480 : willow ? random(160, 340) :
+                shape === 'inner' ? random(80, 240) : random(200, 610));
+            const color = willow ? random(32, 48) : hue + random(-25, 25);
+            sparks.push({
+                x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+                gravity: (willow ? 310 : 125) * scale,
+                age: 0, duration: willow ? random(1.35, 1.9) : ring ? 1 : random(0.6, 1.05),
+                color: 'hsl(' + color + ',100%,68%)'
+            });
+        }
+    }
+
+    function drawFireworks(dt) {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = sky;
+        ctx.globalAlpha = 1 - Math.pow(0.85, dt * 60);
+        ctx.fillRect(0, 0, width, height);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'lighter';
+        if (time >= nextRocket) {
+            launch(random(0, width), random(width * 0.12, width * 0.88), random(height * 0.12, height * 0.52));
+            nextRocket = time + random(0.8, 1.2);
+        }
+        ctx.lineWidth = 1.4;
+        for (let i = rockets.length - 1; i >= 0; i--) {
+            const r = rockets[i];
+            r.age += dt;
+            const t = Math.min(1, r.age / r.duration);
+            const tail = Math.max(0, t - 0.04);
+            ctx.strokeStyle = 'hsl(' + r.hue + ',100%,74%)';
+            ctx.beginPath();
+            ctx.moveTo(r.start + (r.x - r.start) * tail * tail, height + (r.y - height) * tail * tail);
+            ctx.lineTo(r.start + (r.x - r.start) * t * t, height + (r.y - height) * t * t);
+            ctx.stroke();
+            if (t >= 1) {
+                burst(r);
+                rockets.splice(i, 1);
+            }
+        }
+        for (let i = bursts.length - 1; i >= 0; i--) {
+            if (time >= bursts[i].at) {
+                burst(bursts[i]);
+                bursts.splice(i, 1);
+            }
+        }
+        const drag = Math.exp(-1.8 * dt);
+        for (let i = sparks.length - 1; i >= 0; i--) {
+            const s = sparks[i];
+            s.age += dt;
+            if (s.age >= s.duration) {
+                sparks.splice(i, 1);
+                continue;
+            }
+            s.vx *= drag;
+            s.vy = s.vy * drag + s.gravity * dt;
+            s.x += s.vx * dt;
+            s.y += s.vy * dt;
+            ctx.globalAlpha = 1 - s.age / s.duration;
+            ctx.strokeStyle = s.color;
+            ctx.beginPath();
+            ctx.moveTo(s.x - s.vx * 0.035, s.y - s.vy * 0.035);
+            ctx.lineTo(s.x, s.y);
+            ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+    }
+
+    for (let i = 0; i < 200; i++) {
+        stars.push({
+            x: Math.random(), y: Math.random(), size: random(0.35, 1.9),
+            light: random(0.2, 0.82), phase: random(0, tau), rate: random(0.8, 2.4)
         });
     }
-
-    // --- 7. 主循环 ---
-    function createParticles(x, y) {
-        let count = isMobile ? 20 : 50;
-        while(count--) particles.push(new Particle(x, y));
-    }
-
-    function createSplashes(x, y, count) {
-        while(count--) splashes.push(new Splash(x, y));
-    }
-
-    function loop(timestamp) {
-        requestAnimationFrame(loop);
-        const state = getBackgroundState();
-        
-        if (!lastTime) lastTime = timestamp;
-        const elapsed = timestamp - lastTime;
-        lastTime = timestamp;
-        let dt = elapsed / (1000/60);
-        if (dt > 4) dt = 4;
-
-        if (state === 'FIREWORKS') {
-            hue += 0.5 * dt;
-            ctx.globalCompositeOperation = 'source-over';
-            ctx.fillStyle = 'rgba(10, 14, 20, 0.15)'; 
-            ctx.fillRect(0, 0, cw, ch);
-            ctx.globalCompositeOperation = 'lighter';
-            
-            let i = fireworks.length; 
-            while(i--) { fireworks[i].draw(); fireworks[i].update(i, dt); }
-            let k = particles.length; 
-            while(k--) { particles[k].draw(); particles[k].update(k, dt); }
-            
-            randomTick += elapsed;
-            if (randomTick > 800) { 
-                fireworks.push(new Firework(random(0, cw), ch, random(0, cw), random(0, ch/2)));
-                randomTick = 0;
-            }
-            if (pointer.x !== -1000 && Date.now() - lastMoveTime < 100) {
-                pointerTick += elapsed;
-                if (pointerTick > 200) {
-                    fireworks.push(new Firework(cw/2, ch, pointer.x, pointer.y));
-                    pointerTick = 0;
-                }
-            }
-            
-        } else if (state === 'RAIN') {
-            // 雨帘模式
-            ctx.globalCompositeOperation = 'source-over'; 
-            ctx.clearRect(0, 0, cw, ch);
-            
-            // 补充雨滴
-            if (drops.length < (isMobile ? 20 : 80)) drops.push(new Drop());
-            
-            // 更新雨滴
-            drops.forEach(d => { d.update(dt); d.draw(); });
-
-            // 更新飞溅效果 (Splash)
-            for (let i = splashes.length - 1; i >= 0; i--) {
-                let s = splashes[i];
-                s.update(dt);
-                s.draw();
-                if (s.life <= 0) splashes.splice(i, 1);
-            }
-
-            // 👇 新增：更新落地涟漪 (RainRipple)
-            for (let i = rainRipples.length - 1; i >= 0; i--) {
-                let r = rainRipples[i];
-                r.update(dt);
-                r.draw();
-                // 如果透明度太低看不见了，就删掉
-                if (r.a < 0.01) rainRipples.splice(i, 1);
-            }
- 
-        } else {
-            drawRipples(dt);
-        }
-    }
-    
-    // 初始化
-    initStars();
-    loop(0);
+    syncMode();
+    resize();
+    new MutationObserver(syncMode).observe(document.body, {
+        attributeFilter: ['class', 'data-meteor-shower', 'data-fireworks']
+    });
+    window.addEventListener('resize', resize);
+    window.addEventListener('pointermove', point, { passive: true });
+    window.addEventListener('pointerdown', point, { passive: true });
+    motion.addEventListener('change', resetEffects);
+    document.addEventListener('visibilitychange', restart);
 })();

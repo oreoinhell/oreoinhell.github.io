@@ -31,9 +31,8 @@
   <script src="{{ . | relURL }}"></script>
   {{ end }}
 
-  <script src="{{ "js/bg-manager.js" | relURL }}"></script>    
-
   {{ partial "widget-meteor.html" . }}
+  <script src="{{ "js/bg-manager.js" | relURL }}" defer></script>
 
     </body>
 </html>
