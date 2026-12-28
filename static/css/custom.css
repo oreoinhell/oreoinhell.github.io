@@ -420,6 +420,14 @@ body.night .progress-bar {
     font-weight: 700;
 }
 
+.meteor-streak {
+    fill: #357ec7;
+    vertical-align: middle;
+    margin-right: 3px;
+}
+
+body.night .meteor-streak { fill: #a0c4ff; }
+
 .close-meteor {
     background: none;
     border: 0;
@@ -458,7 +466,10 @@ body.night .progress-bar {
 }
 
 .meteor-icon {
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
     font-size: 1.4em;
+    width: 1.3em;
+    text-align: center;
     margin-right: 12px;
     filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.1));
 }

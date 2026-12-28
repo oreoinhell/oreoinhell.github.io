@@ -3,14 +3,21 @@
 
 <div id="meteor-panel" class="meteor-popup">
     <div class="meteor-header">
-        <h4>🌠 <span id="meteor-year"></span> 观测表</h4>
+        <h4>
+            <svg class="meteor-streak" width="25" height="22" viewBox="0 0 28 24" aria-hidden="true">
+                <path d="M6 17 27 1 10 19Z"/>
+                <path opacity=".6" d="M5 11 19 2 7 12ZM14 17 27 8 15 19Z"/>
+                <path fill="#ffb637" d="M8 10 10 15 15 17 10 19 8 24 6 19 1 17 6 15Z"/>
+            </svg>
+            <span id="meteor-year"></span> 观测表
+        </h4>
         <button type="button" class="close-meteor" aria-label="关闭观测表">×</button>
     </div>
 
     <div class="meteor-list-scroll">
         {{ range .Site.Data.meteors }}
         <div class="meteor-item-small" data-date="{{ .date }}">
-            <div class="meteor-icon">{{ .icon }}</div>
+            <div class="meteor-icon" aria-hidden="true">{{ .icon }}</div>
             <div class="meteor-info">
                 <div class="meteor-name">{{ .name }}</div>
                 <div class="meteor-date">{{ .date }}</div>
