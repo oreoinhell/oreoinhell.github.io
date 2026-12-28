@@ -23,7 +23,7 @@
         {{/* 观测表先设置日期标记，背景再读取它们。 */}}
         {{ partial "widget-meteor.html" . }}
         <script src="{{ "js/widgets.js" | relURL }}" defer></script>
-        <script src="{{ "js/bg-manager.js" | relURL }}" defer></script>
+        <script type="module" src="{{ "js/bg-manager.js" | relURL }}"></script>
         {{ if .HasShortcode "starmap" }}
         <script src="{{ "virtualsky/stuquery.min.js" | relURL }}" defer></script>
         <script src="{{ "virtualsky/virtualsky.min.js" | relURL }}" defer></script>

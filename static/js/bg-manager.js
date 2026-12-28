@@ -1,3 +1,5 @@
+import { createStingray } from './stingray.js';
+
 (() => {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
@@ -8,6 +10,9 @@
     document.body.appendChild(canvas);
 
     const sky = '#0a0e14';
+    const rippleRise = 0.22; // 触碰后逐渐发力的时间，单位为秒
+    const rippleStrength = 10; // 单次拨动的最大偏移量，单位为 CSS 像素
+    const smooth = t => t * t * (3 - 2 * t);
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const random = (min, max) => min + Math.random() * (max - min);
     const tau = Math.PI * 2;
@@ -16,6 +21,7 @@
     let pointer = null;
     const drops = [], splashes = [], rings = [];
     const stars = [], waves = [], meteors = [];
+    const ray = createStingray(ctx);
     const rockets = [], sparks = [], bursts = [];
     let wind = 0, targetWind = 0, nextWind = 0;
     let nextMeteor, nextRocket, nextPointerRocket;
@@ -37,6 +43,7 @@
         canvas.width = px;
         canvas.height = py;
         ctx.setTransform(px / w, 0, 0, py / h, 0, 0);
+        ray.resize(w, h);
         drops.length = Math.min(drops.length, mobile ? 20 : 80);
         while (drops.length < (mobile ? 20 : 80)) drops.push(makeDrop(true));
         resetEffects();
@@ -44,6 +51,7 @@
 
     function resetEffects() {
         pointer = null;
+        ray.release();
         waves.length = meteors.length = rings.length = splashes.length = 0;
         rockets.length = sparks.length = bursts.length = 0;
         nextRocket = time + 0.65;
@@ -102,10 +110,13 @@
         pointer = { x, y, at: time };
         const tap = event.type === 'pointerdown';
         if (mode === 'stars') {
+            ray.follow(x, y, event.pointerType === 'touch');
             const last = waves[waves.length - 1];
             if (tap || !last || Math.hypot(x - last.x, y - last.y) > 50) {
-                if (waves.length >= (mobile ? 8 : 16)) waves.shift();
-                waves.push({ x, y, age: 0 });
+                // 连续划动时让最早的波纹提前淡出，避免星点突然弹回。
+                const oldest = waves[waves.length - (mobile ? 8 : 16)];
+                if (oldest) oldest.fade = time;
+                waves.push({ x, y, start: time, fade: null });
             }
         } else if (tap && mode === 'rain') {
             splash(x, y);
@@ -207,21 +218,17 @@
     function drawSky(dt) {
         ctx.fillStyle = sky;
         ctx.fillRect(0, 0, width, height);
-        ctx.lineWidth = 0.7;
-        ctx.strokeStyle = 'white';
+        // 水波只拨动星光倒影，不在池面上画轮廓。
         for (let i = waves.length - 1; i >= 0; i--) {
             const wave = waves[i];
-            wave.age += dt;
-            if (wave.age >= 2.1) {
+            const age = time - wave.start;
+            const fade = wave.fade === null ? 0 : (time - wave.fade) / .16;
+            if (age >= 2.1 || fade >= 1) {
                 waves.splice(i, 1);
                 continue;
             }
-            wave.radius = wave.age * 60;
-            wave.life = 1 - wave.age / 2.1;
-            ctx.globalAlpha = 0.1 * wave.life;
-            ctx.beginPath();
-            ctx.arc(wave.x, wave.y, wave.radius, 0, tau);
-            ctx.stroke();
+            wave.radius = age * 60;
+            wave.life = smooth(Math.min(1, age / rippleRise)) * (1 - age / 2.1) * (1 - smooth(fade));
         }
 
         ctx.fillStyle = 'white';
@@ -234,8 +241,9 @@
                 if (Math.abs(dx) > limit || Math.abs(dy) > limit) continue;
                 const distance = Math.sqrt(dx * dx + dy * dy);
                 const gap = Math.abs(distance - wave.radius);
-                if (gap < 50 && distance > 0) {
-                    const force = (1 - gap / 50) * wave.life * 10 / distance;
+                if (gap < 50) {
+                    // 波峰和边沿平滑过渡，贴近触点时减小位移。
+                    const force = smooth(1 - gap / 50) * wave.life * rippleStrength / Math.max(distance, 8);
                     ox += dx * force;
                     oy += dy * force;
                 }
@@ -246,8 +254,13 @@
             ctx.fill();
         }
         ctx.globalAlpha = 1;
-        if (motion.matches) return;
+        if (!motion.matches) drawMeteors(dt);
 
+        // 鳐鱼游过时遮住星光。
+        if (mode === 'stars') ray.draw(dt);
+    }
+
+    function drawMeteors(dt) {
         // 流星雨期间，流星从相近的方向划过。
         if (time >= nextMeteor) {
             const angle = shower ? random(2.42, 2.65) :
@@ -387,6 +400,12 @@
     window.addEventListener('resize', resize);
     window.addEventListener('pointermove', point, { passive: true });
     window.addEventListener('pointerdown', point, { passive: true });
+    document.addEventListener('pointerleave', event => {
+        // 触摸松开也会触发 pointerleave，保留刚点选的位置。
+        if (event.pointerType !== 'touch') ray.release();
+    });
+    window.addEventListener('pointercancel', ray.release);
+    window.addEventListener('blur', ray.release);
     motion.addEventListener('change', resetEffects);
     document.addEventListener('visibilitychange', restart);
 })();
