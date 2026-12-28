@@ -73,7 +73,7 @@ body {
 }
 
 #streamContainer .post-item {
-    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    transition: transform 0.16s ease-out;
 }
 
 #streamContainer .post-item-wrapper:hover .post-item {
